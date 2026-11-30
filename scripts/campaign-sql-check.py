@@ -8,7 +8,7 @@ bin=pathlib.Path('/usr/lib/postgresql/16/bin')
 with tempfile.TemporaryDirectory(prefix='adesa-campaign-sql-') as directory:
     result=subprocess.run([str(bin/'initdb'),'-D',directory,'-U','campaign_check','-A','trust'],capture_output=True,text=True)
     if result.returncode: raise RuntimeError(result.stderr)
-    migrations=sorted((root/'backend/src/main/resources/db/migration').glob('V*__*.sql'),key=lambda path:int(path.name.split('__')[0][1:]))
+    migrations=sorted((root/'backend/src/main/resources/db/migration').glob('V*__*.sql'),key=lambda path:tuple(map(int, path.name.split('__')[0][1:].split('_'))))
     migration='\n'.join(path.read_text() for path in migrations)
     assertions=r"""
 DO $$ DECLARE e uuid := '00000000-0000-0000-0000-000000000001'; p uuid := '00000000-0000-0000-0000-000000000002'; r uuid := '00000000-0000-0000-0000-000000000003'; changed int; BEGIN

@@ -89,7 +89,7 @@ const groups = [
     ],
   ],
   [
-    "Declaration and signature",
+    "Data protection and declaration",
     [
       "signatoryName",
       "signatoryPosition",
@@ -295,8 +295,8 @@ export function VendorPage() {
       </header>
       {overview?.demo && (
         <p className="va-demo">
-          LOCAL DEMONSTRATION · Fictional vendors, banking details and
-          signatures. Email delivery is disabled.
+          LOCAL DEMONSTRATION · Fictional vendor and banking details. Email
+          delivery is disabled.
         </p>
       )}
       {error && (
@@ -834,7 +834,7 @@ export function VendorPage() {
               </div>
             </div>
             <label className="va-revision">
-              Signed application version
+              Application version
               <select
                 value={profile.revision}
                 onChange={(e) =>
@@ -844,8 +844,8 @@ export function VendorPage() {
                 {profile.revisions.map((r: Row) => (
                   <option key={r.number} value={r.number}>
                     {r.number === 1
-                      ? "Original signed application"
-                      : `Signed amendment ${r.number - 1}`}{" "}
+                      ? "Original application"
+                      : `Amendment ${r.number - 1}`}{" "}
                     · {new Date(r.submitted_at).toLocaleString()}
                   </option>
                 ))}
@@ -863,16 +863,22 @@ export function VendorPage() {
               ))}
             </nav>
             <dl className="va-answers">
-              {groups[section]?.[1].map((key) => (
-                <div key={key}>
-                  <dt>{names[key]}</dt>
-                  <dd>
-                    {Array.isArray(profile.answers[key])
-                      ? profile.answers[key].join(", ")
-                      : profile.answers[key] || "Not provided"}
-                  </dd>
-                </div>
-              ))}
+              {groups[section]?.[1]
+                .filter(
+                  (key) =>
+                    profile.answers.signatureId ||
+                    !["signatoryName", "signatoryPosition", "signatureMethod", "signatureStyle"].includes(key),
+                )
+                .map((key) => (
+                  <div key={key}>
+                    <dt>{names[key]}</dt>
+                    <dd>
+                      {Array.isArray(profile.answers[key])
+                        ? profile.answers[key].join(", ")
+                        : profile.answers[key] || "Not provided"}
+                    </dd>
+                  </div>
+                ))}
             </dl>
             {section === 2 && (
               <>
@@ -958,34 +964,44 @@ export function VendorPage() {
             )}
             {section === 3 && (
               <>
-                <h3>Data Protection Notice</h3>
-                <p>{profile.answers.privacyWording}</p>
-                <h3>Signed declaration</h3>
+                <h3>{profile.answers.signatureId ? "Data Protection Notice" : "Privacy Notice"}</h3>
+                <p style={{ whiteSpace: "pre-line" }}>{profile.answers.privacyWording}</p>
+                {profile.answers.dataProtectionConsentWording && (
+                  <>
+                    <h3>Privacy Notice acknowledgement</h3>
+                    <p>{profile.answers.dataProtectionConsentWording}</p>
+                    <p>Acknowledged: {profile.answers.dataProtectionConsent ? "Yes" : "No"}</p>
+                  </>
+                )}
+                <h3>Declaration</h3>
                 <p>{profile.answers.declarationWording}</p>
                 <p>
                   Explicitly accepted:{" "}
                   {profile.answers.declarationAccepted ? "Yes" : "No"}
                 </p>
-                <h3>Electronic signature consent</h3>
-                <p>{profile.answers.signatureConsentWording}</p>
-                <p>
-                  Explicitly accepted:{" "}
-                  {profile.answers.signatureConsent ? "Yes" : "No"}
-                </p>
-                {profile.documents
-                  .filter(
-                    (d: Row) =>
-                      d.category === "SIGNATURE" &&
-                      d.id === profile.answers.signatureId,
-                  )
-                  .map((d: Row) => (
-                    <SignatoryImage key={d.id} document={d} />
-                  ))}
-                <p className="va-small">
-                  Typed signatures visually represent the entered name; they are
-                  not independently verified handwritten signatures. Signed
-                  answers cannot be edited by the administrator.
-                </p>
+                {profile.answers.signatureId && (
+                  <>
+                    <h3>Electronic signature consent</h3>
+                    <p>{profile.answers.signatureConsentWording}</p>
+                    <p>
+                      Explicitly accepted:{" "}
+                      {profile.answers.signatureConsent ? "Yes" : "No"}
+                    </p>
+                    {profile.documents
+                      .filter(
+                        (d: Row) =>
+                          d.category === "SIGNATURE" &&
+                          d.id === profile.answers.signatureId,
+                      )
+                      .map((d: Row) => (
+                        <SignatoryImage key={d.id} document={d} />
+                      ))}
+                    <p className="va-small">
+                      Typed signatures visually represent the entered name.
+                    </p>
+                  </>
+                )}
+                <p className="va-small">Submitted answers cannot be edited by the administrator.</p>
               </>
             )}
           </section>
