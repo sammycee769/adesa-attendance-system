@@ -109,7 +109,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/campaign/public/**", "/api/v1/vendor/public/**").permitAll()
-                        .requestMatchers("/api/v1/vendor/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/vendor/admin/**").authenticated()
                         .requestMatchers(
                                 "/actuator/health",
                                 "/actuator/health/**",

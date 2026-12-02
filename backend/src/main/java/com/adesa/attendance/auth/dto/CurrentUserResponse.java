@@ -17,9 +17,11 @@ public record CurrentUserResponse(
         String email,
         EmployeeRole role,
         boolean mustChangePassword,
-        DeviceStatusResponse device) {
+        DeviceStatusResponse device,
+        boolean canManageVendors) {
 
-    public static CurrentUserResponse from(Employee employee, DeviceStatusResponse device) {
+    public static CurrentUserResponse from(Employee employee, DeviceStatusResponse device,
+                                           boolean canManageVendors) {
         return new CurrentUserResponse(
                 employee.getId(),
                 employee.getEmployeeNumber(),
@@ -27,6 +29,7 @@ public record CurrentUserResponse(
                 employee.getEmail(),
                 employee.getRole(),
                 employee.isMustChangePassword(),
-                device);
+                device,
+                canManageVendors);
     }
 }

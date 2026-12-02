@@ -1,13 +1,18 @@
 package com.adesa.attendance.vendor;
 import static com.adesa.attendance.vendor.VendorRules.*;
 import java.util.*;import java.time.*;import java.nio.charset.StandardCharsets;
-import com.adesa.attendance.security.AuthenticatedEmployee;import com.adesa.attendance.employee.EmployeeRole;
+import com.adesa.attendance.security.AuthenticatedEmployee;
 import org.springframework.security.core.context.SecurityContextHolder;import org.springframework.http.HttpStatus;import org.springframework.web.server.ResponseStatusException;import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
 @Service
 public class VendorAdmin {
  private final VendorService s;
- public VendorAdmin(VendorService s){this.s=s;}
- public AuthenticatedEmployee administrator(){var auth=SecurityContextHolder.getContext().getAuthentication();if(auth==null||!auth.isAuthenticated()||!(auth.getPrincipal() instanceof AuthenticatedEmployee p)||p.role()!=EmployeeRole.ADMIN||auth.getAuthorities().stream().noneMatch(a->a.getAuthority().equals("ROLE_ADMIN")))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Vendor Management is restricted to the System Administrator.");s.available();s.context("access","ADMIN");return (AuthenticatedEmployee)auth.getPrincipal();}
+ private final VendorManagementAccess access;
+
+ public VendorAdmin(VendorService s, VendorManagementAccess access) {
+  this.s = s;
+  this.access = access;
+ }
+ public AuthenticatedEmployee administrator(){var auth=SecurityContextHolder.getContext().getAuthentication();if(!access.canManage(auth))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Vendor Management access is required.");s.available();s.context("access","ADMIN");return (AuthenticatedEmployee)auth.getPrincipal();}
  public Map<String,Object> overview(){administrator();var rows=applications();var counts=new LinkedHashMap<String,Long>();for(String status:STATUSES)counts.put(status,rows.stream().filter(a->status.equals(a.get("status"))).count());return Map.of("total",rows.size(),"statuses",counts,"verifiedBanking",rows.stream().filter(a->"VERIFIED".equals(a.get("banking_status"))).count(),"applications",rows,"subsidiaries",s.sites(),"demo",s.isDemo());}
  public List<Map<String,Object>> applications(){administrator();return s.jdbc().queryForList("select * from vendor_private.application order by submitted_at desc limit 2000").stream().map(a->{var out=new LinkedHashMap<>(a);var r=s.revision((UUID)a.get("id"),((Number)a.get("current_revision")).intValue());var data=s.unpack((byte[])r.get("payload_cipher"),"revision:"+r.get("id"));for(String key:List.of("businessName","contactName","contactEmail","contactPhone","categories"))out.put(key,data.get(key));out.remove("duplicate_ids");out.put("possibleDuplicates",((java.sql.Array)a.get("duplicate_ids"))!=null?arrayLength(a.get("duplicate_ids")):0);out.put("eligibleForPayment","APPROVED".equals(a.get("status"))&&"VERIFIED".equals(a.get("banking_status")));return (Map<String,Object>)out;}).toList();}
  private static int arrayLength(Object value){try{return ((Object[])((java.sql.Array)value).getArray()).length;}catch(Exception e){return 0;}}

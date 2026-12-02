@@ -1,6 +1,6 @@
 package com.adesa.attendance.vendor;
 import java.util.*;import org.springframework.security.access.prepost.PreAuthorize;import org.springframework.web.bind.annotation.*;import org.springframework.http.*;
-@RestController @RequestMapping("/api/v1/vendor/admin") @PreAuthorize("hasRole('ADMIN')")
+@RestController @RequestMapping("/api/v1/vendor/admin") @PreAuthorize("@vendorManagementAccess.canManage(authentication)")
 public class VendorAdminController {
  private final VendorAdmin admin;
  public VendorAdminController(VendorAdmin admin){this.admin=admin;}

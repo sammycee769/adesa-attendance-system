@@ -17,6 +17,7 @@ import com.adesa.attendance.device.DeviceService;
 import com.adesa.attendance.employee.Employee;
 import com.adesa.attendance.employee.EmployeeRepository;
 import com.adesa.attendance.security.AuthenticatedEmployee;
+import com.adesa.attendance.vendor.VendorManagementAccess;
 import com.adesa.attendance.security.SessionAttributes;
 
 import org.slf4j.Logger;
@@ -59,6 +60,7 @@ public class AuthService {
     private final DeviceService deviceService;
     private final ClientIpResolver clientIpResolver;
     private final LoginSessionService loginSessionService;
+    private final VendorManagementAccess vendorManagementAccess;
     private final HttpSessionSecurityContextRepository securityContextRepository =
             new HttpSessionSecurityContextRepository();
 
@@ -68,7 +70,8 @@ public class AuthService {
                        LoginRateLimiter loginRateLimiter,
                        DeviceService deviceService,
                        ClientIpResolver clientIpResolver,
-                       LoginSessionService loginSessionService) {
+                       LoginSessionService loginSessionService,
+                       VendorManagementAccess vendorManagementAccess) {
         this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
@@ -76,6 +79,7 @@ public class AuthService {
         this.deviceService = deviceService;
         this.clientIpResolver = clientIpResolver;
         this.loginSessionService = loginSessionService;
+        this.vendorManagementAccess = vendorManagementAccess;
     }
 
     public CurrentUserResponse login(LoginRequest request, HttpServletRequest httpRequest,
@@ -146,7 +150,8 @@ public class AuthService {
     }
 
     private CurrentUserResponse currentUser(Employee employee) {
-        return CurrentUserResponse.from(employee, deviceService.getStatus(employee.getId()));
+        return CurrentUserResponse.from(employee, deviceService.getStatus(employee.getId()),
+                vendorManagementAccess.canManage(employee.getId(), employee.getRole()));
     }
 
     private void establishSession(Employee employee, HttpServletRequest httpRequest,
