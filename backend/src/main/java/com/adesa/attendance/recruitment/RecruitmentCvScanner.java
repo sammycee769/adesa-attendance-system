@@ -9,8 +9,12 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -27,15 +31,17 @@ public class RecruitmentCvScanner {
     private final TransactionTemplate tx;
     private final String host;
     private final int port;
+    private final SSLSocketFactory tls;
 
     public RecruitmentCvScanner(JdbcTemplate db, TransactionTemplate tx, RecruitmentCvVault vault,
             @Value("${enterprise.recruitment.scanning.host:127.0.0.1}") String host,
-            @Value("${enterprise.recruitment.scanning.port:3310}") int port) {
+            @Value("${enterprise.recruitment.scanning.port:3310}") int port, Environment environment) {
         this.db = db;
         this.tx = tx;
         this.vault = vault;
         this.host = host;
         this.port = port;
+        this.tls = RecruitmentScannerTls.configure(environment);
     }
 
     @Scheduled(fixedDelayString = "${enterprise.recruitment.scanning.interval-ms:30000}")
@@ -79,17 +85,31 @@ public class RecruitmentCvScanner {
         try (var socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), 3000);
             socket.setSoTimeout(10000);
-            var output = new DataOutputStream(socket.getOutputStream());
-            output.write("zINSTREAM\0".getBytes(StandardCharsets.US_ASCII));
-            for (int offset = 0; offset < data.length; offset += 8192) {
-                int size = Math.min(8192, data.length - offset);
-                output.writeInt(size);
-                output.write(data, offset, size);
+            if (tls == null) {
+                return stream(socket, data);
             }
-            output.writeInt(0);
-            output.flush();
-            return readResult(socket.getInputStream());
+            try (var secure = (SSLSocket) tls.createSocket(socket, host, port, true)) {
+                secure.setSoTimeout(10000);
+                var parameters = secure.getSSLParameters();
+                parameters.setEndpointIdentificationAlgorithm("HTTPS");
+                secure.setSSLParameters(parameters);
+                secure.startHandshake();
+                return stream(secure, data);
+            }
         }
+    }
+
+    private static String stream(Socket socket, byte[] data) throws IOException {
+        var output = new DataOutputStream(socket.getOutputStream());
+        output.write("zINSTREAM\0".getBytes(StandardCharsets.US_ASCII));
+        for (int offset = 0; offset < data.length; offset += 8192) {
+            int size = Math.min(8192, data.length - offset);
+            output.writeInt(size);
+            output.write(data, offset, size);
+        }
+        output.writeInt(0);
+        output.flush();
+        return readResult(socket.getInputStream());
     }
 
     static String readResult(InputStream stream) throws IOException {
