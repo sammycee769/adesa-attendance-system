@@ -1,0 +1,47 @@
+# Fictional, isolated enterprise demonstration only. Never combine with prod/vendor-local profiles.
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:55443/adesa_enterprise_demo
+    username: enterprise_app
+    password: enterprise_demo_only
+server:
+  address: 127.0.0.1
+  port: 8089
+  servlet:
+    session:
+      cookie:
+        secure: false
+adesa:
+  account:
+    public-url: http://localhost:5181
+  mail:
+    provider: smtp
+    host: ""
+    username: ""
+    password: ""
+  assets:
+    mail:
+      enabled: false
+  payments:
+    transport: mock
+    live-approved: false
+  bootstrap:
+    admin:
+      email: ""
+      password: ""
+webauthn:
+  rp-id: localhost
+  allowed-origins: http://localhost:5181
+enterprise:
+  enabled: true
+  demo: true
+  recruitment:
+    enabled: true
+    max-cv-bytes: 2097152
+    encryption-key: dmVuZG9yLWRlbW8ta2V5LTIwMjYtbG9jYWwtb25seSE=
+    public-key: local-enterprise-careers-demo-only-2026
+    scanning:
+      enabled: false
+  mail:
+    enabled: false
+    live-approved: false

@@ -4,11 +4,12 @@ import { beforeEach, it, expect, vi } from "vitest";
 import { VendorPage } from "./VendorPage";
 const state = vi.hoisted(() => ({
   role: "ADMIN",
+  canManageVendors: false,
   request: vi.fn(),
   download: vi.fn(),
 }));
 vi.mock("../../auth/AuthProvider", () => ({
-  useAuth: () => ({ user: { id: "admin-1", role: state.role } }),
+  useAuth: () => ({ user: { id: "admin-1", role: state.role, canManageVendors: state.canManageVendors } }),
 }));
 vi.mock("../../api/client", () => ({
   apiRequest: state.request,
@@ -16,6 +17,7 @@ vi.mock("../../api/client", () => ({
 }));
 beforeEach(() => {
   state.role = "ADMIN";
+  state.canManageVendors = false;
   state.request.mockReset();
   state.request.mockImplementation(async (path: string) => {
     if (path.endsWith("/overview"))
@@ -35,7 +37,7 @@ it.each(["HR", "EMPLOYEE", "COO", "FINANCE", "PROCUREMENT"])(
   (role) => {
     state.role = role;
     render(<VendorPage />);
-    expect(screen.getByRole("alert")).toHaveTextContent("System Administrator");
+    expect(screen.getByRole("alert")).toHaveTextContent("Vendor Management access is required");
     expect(state.request).not.toHaveBeenCalled();
   },
 );
@@ -57,4 +59,14 @@ it("does not show vendor bank details or document links in overview notices", as
   expect(
     screen.queryByRole("img", { name: /signature/i }),
   ).not.toBeInTheDocument();
+});
+
+it.each(["HR", "EMPLOYEE"])("shows vendor controls for a %s with the permission", async (role) => {
+  state.role = role;
+  state.canManageVendors = true;
+  const user = userEvent.setup();
+  render(<VendorPage />);
+  await screen.findByText("Total applications");
+  await user.click(screen.getByRole("button", { name: "Registration Links" }));
+  expect(screen.getByRole("button", { name: "Generate registration link" })).toBeInTheDocument();
 });

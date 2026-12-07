@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run locally in a private terminal; never logs tokens or sends email."""
+import argparse
 import getpass
 import json
 import os
@@ -21,14 +22,20 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--recruitment", action="store_true", help="Prepare the dedicated Ridwan HR mailbox settings.")
+    recruitment = parser.parse_args().recruitment
     if not sys.stdin.isatty():
         raise ValueError("Use an interactive private terminal")
-    destination = Path(__file__).resolve().parents[1] / ".env.zoho-render"
+    filename = ".env.zoho-recruitment-render" if recruitment else ".env.zoho-render"
+    destination = Path(__file__).resolve().parents[1] / filename
     if destination.exists():
         raise ValueError("Private output already exists; move it securely before starting again")
     region = input("Zoho mailbox region (US/EU/IN/AU/JP/CA/CN/AE/SA): ").strip().upper()
     domain = DOMAINS[region]
-    sender = input("Authorized sender mailbox (email only): ").strip()
+    sender = "ridwan@adesahq.com" if recruitment else input("Authorized sender mailbox (email only): ").strip()
+    if recruitment:
+        print(f"Use a Zoho authorization code issued while signed in as {sender}.")
     client_id = getpass.getpass("OAuth client ID (hidden): ").strip()
     client_secret = getpass.getpass("OAuth client secret (hidden): ").strip()
     code = getpass.getpass("Fresh Self Client authorization code (hidden): ").strip()
@@ -69,13 +76,15 @@ def main():
                 "ZOHO_DATA_CENTER": region, "ZOHO_MAIL_ACCOUNT_ID": matches[0],
                 "ZOHO_CLIENT_ID": client_id, "ZOHO_CLIENT_SECRET": client_secret,
                 "ZOHO_REFRESH_TOKEN": refresh}
+    if recruitment:
+        settings = {"ENTERPRISE_RECRUITMENT_" + key: value for key, value in settings.items()}
     if any(any(c in value for c in "\r\n\x00") for value in settings.values()):
         raise ValueError("Unexpected multiline provider value")
     # Exclusive creation and owner-only permissions from the first write.
     fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as output:
         output.write("".join(key + "=" + value + "\n" for key, value in settings.items()))
-    print("Private settings saved to .env.zoho-render (owner-only access).")
+    print(f"Private settings saved to {filename} (owner-only access).")
     print("Import privately into Render Environment; never paste or upload this file to chat.")
 
 

@@ -1,12 +1,27 @@
 /*
- * ADESA HQ Attendance - simple, consistent and responsive styles.
+ * ADESA HQ – Home - simple, consistent and responsive styles.
  *
  * Colours meet the WCAG AA contrast requirements, the layout works on a
  * phone (the attendance is recorded on phones) and every interactive element
  * keeps a visible focus indicator.
  */
 
+@font-face {
+  font-family: "ADESA Inter";
+  src: url("./assets/fonts/inter-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ADESA Inter";
+  src: url("./assets/fonts/inter-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
+  --font-control: "ADESA Inter", system-ui, sans-serif;
   --color-bg: #f2f6f8;
   --color-surface: #ffffff;
   --color-text: #172339;
@@ -359,8 +374,9 @@ h2 {
   border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
-  font-size: 1rem;
-  font-weight: 600;
+  font: 600 .9rem/1.35 var(--font-control);
+  letter-spacing: -.012em;
+  text-wrap: balance;
   min-height: 44px;
   padding: 0.55rem 1.1rem;
   text-decoration: none;
@@ -1004,3 +1020,9 @@ tbody tr:last-child > :is(td, th) {
 .attendance-badge--absent { color: #a1242d; background: #fcecee; }
 .attendance-badge--attention { color: #824b0c; background: #fff1d8; }
 .attendance-badge--neutral { color: #43526c; background: #edf1f6; }
+
+.enterprise-brand { display:flex; flex-direction:column; font-size:15px; font-weight:700; line-height:1.35; color:#ffffff; }
+.enterprise-brand small { font-size:10px; font-weight:400; color:#d7e6ed; }
+@media(max-width:600px){.enterprise-brand{font-size:12px}.enterprise-brand small{font-size:8px}}
+
+@media(max-width:650px){.app-title-logo{max-width:78px;height:auto;max-height:34px;object-fit:contain}.enterprise-brand{max-width:150px;min-width:0}}

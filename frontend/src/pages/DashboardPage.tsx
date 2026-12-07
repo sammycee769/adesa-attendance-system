@@ -1,3 +1,4 @@
+import { EnterpriseSummary } from '../enterprise/EnterpriseSummary';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -94,6 +95,7 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard">
+      <EnterpriseSummary />
       <h1>Attendance</h1>
 
       <ErrorBanner message={error?.message ?? null} hint={error?.hint ?? null} />

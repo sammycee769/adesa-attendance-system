@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { VendorPage } from './pages/vendor/VendorPage';
 import { EventsLeadPage } from './pages/campaign/EventsLeadPage';
 import { MediaWorkspace } from './pages/media/MediaWorkspace';
@@ -26,6 +27,9 @@ import { EmployeesPage } from './pages/admin/EmployeesPage';
  * The guard only avoids showing a screen that would fail immediately; every
  * permission is enforced by the backend.
  */
+const RecruitmentPage = lazy(() => import('./enterprise/RecruitmentPage').then(module => ({default:module.RecruitmentPage})));
+const NotificationPage = lazy(() => import('./enterprise/NotificationPage').then(module => ({default:module.NotificationPage})));
+
 export function App() {
   return (
     <Routes>
@@ -45,8 +49,10 @@ export function App() {
         }
       >
         <Route path="/" element={<DashboardPage />} />
-        <Route path="/vendors" element={<RequireRole roles={['ADMIN']}><VendorPage /></RequireRole>} />
+        <Route path="/vendors" element={<VendorPage />} />
         <Route path="/events-leads" element={<EventsLeadPage />} />
+        <Route path="/recruitment" element={<Suspense fallback={<p role="status">Loading ADESA HQ – Home…</p>}><RecruitmentPage /></Suspense>} />
+        <Route path="/notifications" element={<Suspense fallback={<p role="status">Loading ADESA HQ – Home…</p>}><NotificationPage /></Suspense>} />
         <Route path="/media/boards" element={<MediaWorkspace />} />
         <Route path="/assets" element={<AssetManagementPage />} />
         <Route path="/assets/:section" element={<AssetManagementPage />} />

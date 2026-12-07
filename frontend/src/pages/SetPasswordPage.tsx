@@ -131,7 +131,7 @@ export function SetPasswordPage() {
         {status === 'valid' && !done ? (
           <>
             <p className="subtitle">
-              Choose a password for your ADESA HQ Attendance account.
+              Choose a password for your ADESA HQ – Home account.
             </p>
             <ErrorBanner message={error?.message ?? null} hint={error?.hint ?? null} />
             <form onSubmit={handleSubmit} noValidate>

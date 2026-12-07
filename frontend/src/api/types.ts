@@ -32,6 +32,7 @@ export interface CurrentUser {
   role: EmployeeRole;
   mustChangePassword: boolean;
   device: DeviceStatus;
+  canManageVendors?: boolean;
 }
 
 export interface AttendanceStatus {

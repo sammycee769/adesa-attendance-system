@@ -198,12 +198,13 @@ export function VendorPage() {
     setLinks(l);
     setNotices(n);
   }
+  const canManageVendors = user?.role === "ADMIN" || user?.canManageVendors === true;
   useEffect(() => {
-    if (user?.role !== "ADMIN") return;
+    if (!canManageVendors) return;
     void refresh().catch((e) => setError(e.message));
     const id = new URLSearchParams(window.location.search).get("application");
     if (id && /^[0-9a-f-]{36}$/.test(id)) void openProfile(id);
-  }, [user?.role]);
+  }, [canManageVendors]);
   async function work(action: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -273,10 +274,10 @@ export function VendorPage() {
       );
     });
   }
-  if (user?.role !== "ADMIN")
+  if (!canManageVendors)
     return (
       <p role="alert">
-        Vendor Management is restricted to the System Administrator.
+        Vendor Management access is required.
       </p>
     );
   return (
@@ -284,7 +285,7 @@ export function VendorPage() {
       <header className="va-heading">
         <div>
           <span className="va-eyebrow">
-            ADESA HQ – HOME · ADMINISTRATOR ONLY
+            ADESA HQ – HOME
           </span>
           <h1>Vendor Management</h1>
           <p>Acquire, verify and manage trusted business partners.</p>
@@ -774,7 +775,7 @@ export function VendorPage() {
         <section className="va-card">
           <h2>Administrator notifications</h2>
           <p>
-            These notices are restricted to current System Administrators.
+            These notices are visible to their assigned recipients.
             Sensitive banking, signature and document content is not included in
             emails.
           </p>

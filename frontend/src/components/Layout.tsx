@@ -1,3 +1,4 @@
+import { NotificationBell } from '../enterprise/NotificationBell';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
@@ -15,6 +16,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const [navigationOpen, setNavigationOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
+  const [recruitmentAccessFor, setRecruitmentAccessFor] = useState<string | null>(null);
   const [mediaAccessFor, setMediaAccessFor] = useState<string | null>(null);
   const [campaignAccessFor, setCampaignAccessFor] = useState<string | null>(null);
   const userId = user?.id;
@@ -39,6 +41,18 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [userId, user?.mustChangePassword]);
 
+  useEffect(() => {
+    if (!userId || user?.mustChangePassword) return;
+    const controller = new AbortController();
+    void apiRequest<{ allowed: boolean }>('/api/v1/recruitment/access', { signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted) setRecruitmentAccessFor(data.allowed ? userId : null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRecruitmentAccessFor(null);
+      });
+    return () => controller.abort();
+  }, [userId, user?.mustChangePassword]);
   const handleLogout = async () => {
     setSigningOut(true);
     try {
@@ -58,7 +72,8 @@ export function Layout({ children }: { children: ReactNode }) {
       }}>
         <div className="app-header-inner">
           <Link to="/" className="app-title" onClick={() => setNavigationOpen(false)}>
-            <img src={navLogo} alt="ADESA HQ Attendance" className="app-title-logo" />
+            <img src={navLogo} alt="" className="app-title-logo" />
+            <span className="enterprise-brand">ADESA HQ – Home<small>Enterprise Management Platform</small></span>
           </Link>
 
           <button ref={menuButton} type="button" className="app-menu-toggle"
@@ -83,7 +98,9 @@ export function Layout({ children }: { children: ReactNode }) {
               {userId && !user?.mustChangePassword && mediaAccessFor === userId
                 ? <NavLink to="/media/boards">Media Boards</NavLink> : null}
               {userId && !user?.mustChangePassword && campaignAccessFor === userId ? <NavLink to="/events-leads">Events &amp; Lead Management</NavLink> : null}
-              {user?.role === 'ADMIN' ? <NavLink to="/vendors">Vendor Management</NavLink> : null}
+              {(user?.role === 'ADMIN' || user?.canManageVendors) ? <NavLink to="/vendors">Vendor Management</NavLink> : null}
+              {userId && !user?.mustChangePassword && recruitmentAccessFor === userId
+                ? <NavLink to="/recruitment">Careers &amp; Recruitment</NavLink> : null}
               <NavLink to="/assets">IT Asset Management</NavLink>
               {user && (user.role === 'ADMIN' || user.role === 'HR') ? (
                 <>
@@ -97,6 +114,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </nav>
 
             <div className="app-identity">
+              <NotificationBell />
               {user ? (
                 <span className="app-user">
                   Signed in as {user.fullName} ({user.employeeNumber})

@@ -6,9 +6,14 @@ import com.adesa.attendance.config.MailProperties;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.util.StringUtils;
 
 /**
  * Chooses the mail transport at startup.
@@ -30,6 +35,28 @@ public class MailConfig {
 
     @Bean
     MailService mailService(MailProperties mailProperties) {
+        return createTransport(mailProperties);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = {"enterprise.enabled", "enterprise.recruitment.enabled", "enterprise.mail.enabled"},
+            havingValue = "true")
+    RecruitmentMailTransport recruitmentMailTransport(Environment env,
+            @Value("${enterprise.mail.live-approved:false}") boolean approved,
+            @Value("${enterprise.demo:false}") boolean demo) {
+        if (!approved || demo) return new RecruitmentMailTransport(null);
+        MailProperties settings = Binder.get(env).bind("enterprise.recruitment.mail", MailProperties.class)
+                .orElseGet(MailProperties::new);
+        boolean secureSmtp = settings.isSmtpAuth() && (settings.isSslEnable() ^ settings.isStarttlsEnable())
+                && StringUtils.hasText(settings.getUsername()) && StringUtils.hasText(settings.getPassword());
+        if (!settings.isConfigured() || (settings.getProvider() == MailProperties.Provider.SMTP && !secureSmtp)) {
+            log.warn("Recruitment email will remain queued until the dedicated HR mailbox is configured.");
+            return new RecruitmentMailTransport(null);
+        }
+        return new RecruitmentMailTransport(createTransport(settings));
+    }
+
+    private static MailService createTransport(MailProperties mailProperties) {
         if (mailProperties.getProvider() == MailProperties.Provider.ZOHO_API) {
             if (!mailProperties.isConfigured()) {
                 throw new IllegalStateException("Zoho Mail API configuration is incomplete: set MAIL_FROM, "

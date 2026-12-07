@@ -25,7 +25,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class AccountMailComposer {
 
     private static final String AUTOMATED_NOTICE =
-            "This is an automated email from the ADESA HQ Attendance system. Please do not reply.";
+            "This is an automated email from the ADESA HQ – Home system. Please do not reply.";
     private static final String SIGNATURE_HTML = loadSignature();
     private static final String SIGNATURE_TEXT = """
             IT DEPARTMENT
@@ -52,11 +52,11 @@ public class AccountMailComposer {
 
     public ComposedMail accountSetup(String fullName, String rawToken, long ttlHours) {
         String link = buildLink("/setup-password", rawToken);
-        String subject = "ADESA HQ Attendance — set up your account";
+        String subject = "ADESA HQ – Home — set up your account";
         String text = """
                 Hello %s,
 
-                An ADESA HQ Attendance account has been created for you.
+                An ADESA HQ – Home account has been created for you.
 
                 Choose your password using the link below. The link can be used once and
                 expires in %d hours:
@@ -69,7 +69,7 @@ public class AccountMailComposer {
                 """.formatted(displayName(fullName), ttlHours, link);
         String html = wrapHtml("""
                 <p>Hello %s,</p>
-                <p>An <strong>ADESA HQ Attendance</strong> account has been created for you.</p>
+                <p>An <strong>ADESA HQ – Home</strong> account has been created for you.</p>
                 <p>Choose your password using the button below. The link can be used once and
                 expires in %d hours.</p>
                 <p><a href="%s" style="background:#0b5cab;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">Set up my password</a></p>
@@ -82,11 +82,11 @@ public class AccountMailComposer {
 
     public ComposedMail passwordRecovery(String fullName, String rawToken, long ttlMinutes) {
         String link = buildLink("/reset-password", rawToken);
-        String subject = "ADESA HQ Attendance — password reset";
+        String subject = "ADESA HQ – Home — password reset";
         String text = """
                 Hello %s,
 
-                A password reset was requested for your ADESA HQ Attendance account.
+                A password reset was requested for your ADESA HQ – Home account.
 
                 Choose a new password using the link below. The link can be used once and
                 expires in %d minutes:
@@ -99,7 +99,7 @@ public class AccountMailComposer {
                 """.formatted(displayName(fullName), ttlMinutes, link);
         String html = wrapHtml("""
                 <p>Hello %s,</p>
-                <p>A password reset was requested for your <strong>ADESA HQ Attendance</strong> account.</p>
+                <p>A password reset was requested for your <strong>ADESA HQ – Home</strong> account.</p>
                 <p>Choose a new password using the button below. The link can be used once and
                 expires in %d minutes.</p>
                 <p><a href="%s" style="background:#0b5cab;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">Reset my password</a></p>
@@ -111,11 +111,11 @@ public class AccountMailComposer {
     }
 
     public ComposedMail passwordChanged(String fullName) {
-        String subject = "ADESA HQ Attendance — your password was changed";
+        String subject = "ADESA HQ – Home — your password was changed";
         String text = """
                 Hello %s,
 
-                Your ADESA HQ Attendance password was changed. Your other active sessions
+                Your ADESA HQ – Home password was changed. Your other active sessions
                 have been signed out.
 
                 If this was not you, contact ADESA HR immediately.
@@ -123,7 +123,7 @@ public class AccountMailComposer {
                 """.formatted(displayName(fullName));
         String html = wrapHtml("""
                 <p>Hello %s,</p>
-                <p>Your <strong>ADESA HQ Attendance</strong> password was changed. Your other
+                <p>Your <strong>ADESA HQ – Home</strong> password was changed. Your other
                 active sessions have been signed out.</p>
                 <p>If this was not you, contact ADESA HR immediately.</p>
                 """.formatted(htmlDisplayName(fullName)));
@@ -167,7 +167,7 @@ public class AccountMailComposer {
                 <html>
                 <body style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.5">
                   <div style="max-width:650px;margin:0 auto;padding:24px">
-                    <h2 style="color:#0b5cab;margin:0 0 16px">ADESA HQ Attendance</h2>
+                    <h2 style="color:#0b5cab;margin:0 0 16px">ADESA HQ – Home</h2>
                     %s
                     <hr style="border:none;border-top:1px solid #e4e7eb;margin:24px 0">
                     %s

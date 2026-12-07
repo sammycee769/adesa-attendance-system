@@ -19,3 +19,6 @@ frontend/tsconfig.tsbuildinfo
 
 # Private vendor presentation data, database, staged source and logs
 .vendor-demo/
+
+# Isolated enterprise presentation data and local service logs
+.enterprise-demo/

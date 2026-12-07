@@ -51,8 +51,8 @@ export function LoginPage() {
     <div className="auth-page">
       <section className="card auth-card" aria-labelledby="login-heading">
         <img src={loginHero} alt="ADESA" className="login-hero" />
-        <h1 id="login-heading">ADESA HQ Attendance</h1>
-        <p className="subtitle">Sign in with your ADESA account.</p>
+        <h1 id="login-heading">ADESA HQ – Home</h1>
+        <p className="subtitle">Enterprise Management Platform</p><p>Sign in with your ADESA account.</p>
 
         <ErrorBanner message={error?.message ?? null} hint={error?.hint ?? null} />
 

@@ -186,3 +186,22 @@ adesa:
       full-name: ${ADESA_BOOTSTRAP_ADMIN_FULL_NAME:}
       email: ${ADESA_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${ADESA_BOOTSTRAP_ADMIN_PASSWORD:}
+
+enterprise:
+  recruitment:
+    # Dedicated HR mailbox. These settings are separate from the default mail sender.
+    mail:
+      provider: ${ENTERPRISE_RECRUITMENT_MAIL_PROVIDER:zoho-api}
+      from: ${ENTERPRISE_RECRUITMENT_MAIL_FROM:ridwan@adesahq.com}
+      zoho:
+        data-center: ${ENTERPRISE_RECRUITMENT_ZOHO_DATA_CENTER:}
+        account-id: ${ENTERPRISE_RECRUITMENT_ZOHO_MAIL_ACCOUNT_ID:}
+        client-id: ${ENTERPRISE_RECRUITMENT_ZOHO_CLIENT_ID:}
+        client-secret: ${ENTERPRISE_RECRUITMENT_ZOHO_CLIENT_SECRET:}
+        refresh-token: ${ENTERPRISE_RECRUITMENT_ZOHO_REFRESH_TOKEN:}
+      host: ${ENTERPRISE_RECRUITMENT_MAIL_HOST:}
+      port: ${ENTERPRISE_RECRUITMENT_MAIL_PORT:587}
+      username: ${ENTERPRISE_RECRUITMENT_MAIL_USERNAME:}
+      password: ${ENTERPRISE_RECRUITMENT_MAIL_PASSWORD:}
+      starttls-enable: ${ENTERPRISE_RECRUITMENT_MAIL_STARTTLS_ENABLE:true}
+      ssl-enable: ${ENTERPRISE_RECRUITMENT_MAIL_SSL_ENABLE:false}

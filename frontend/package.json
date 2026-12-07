@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "ADESA HQ Attendance - employee web application",
+  "description": "ADESA HQ – Home · Enterprise Management Platform",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -17,7 +17,7 @@ final class AssetReports {
  private static String cell(Object raw) { String s=Objects.toString(raw,""); if(!s.isEmpty() && "=+@-\t\r\n".indexOf(s.stripLeading().isEmpty()?' ':s.stripLeading().charAt(0))>=0) s="'"+s; return "\""+s.replace("\"","\"\"")+"\""; }
  static byte[] pdf(String title,java.util.List<Map<String,Object>> rows) {
   var bytes=new ByteArrayOutputStream(); Document document=new Document(PageSize.A4.rotate(),24,24,24,24);
-  PdfWriter.getInstance(document,bytes); document.open(); document.add(new Paragraph("ADESA HQ - "+title)); document.add(new Paragraph("Generated: "+java.time.Instant.now())); document.add(new Paragraph(" "));
+  PdfWriter.getInstance(document,bytes); document.open(); document.add(new Paragraph("ADESA HQ – Home · "+title)); document.add(new Paragraph("Generated: "+java.time.Instant.now())); document.add(new Paragraph(" "));
   if(rows.isEmpty()) document.add(new Paragraph("No records"));
   else { var keys=rows.getFirst().keySet(); var table=new PdfPTable(keys.size()); table.setWidthPercentage(100); table.setHeaderRows(1);
    for(String key:keys) table.addCell(new Phrase(key.replace('_',' '),FontFactory.getFont(FontFactory.HELVETICA,9,Font.BOLD)));
