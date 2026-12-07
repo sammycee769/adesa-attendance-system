@@ -11,6 +11,9 @@ public final class CampaignRules {
     static final List<String> CATEGORIES=List.of("REGULAR","CONSULTATION","PREMIUM","GIFT","GRAND");
     static final Set<String> BUSINESSES=Set.of("ENERGY","MEDIA","SERVICES","GENERAL");
     static final Set<String> GAMES=Set.of("SPIN","MATCH","SCRATCH","TRIVIA");
+    static String businessLabel(String business) {
+        return "SERVICES".equals(business) ? "ADESA Solutions" : business;
+    }
     static String token(){
         byte[] bytes=new byte[32];
         RANDOM.nextBytes(bytes);

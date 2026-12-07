@@ -30,6 +30,7 @@ class CampaignRulesTest {
     @Test void discountsAndNonParticipatingBusinessesAreRejected(){
         for(String s:List.of("Save 20%","percentage discount","ten percent off","Consultation\nwith ten percent off\nnext booking"))assertThatThrownBy(()->CampaignRules.noDiscount(s)).hasMessageContaining("not permitted");
         assertThat(CampaignRules.BUSINESSES).containsExactlyInAnyOrder("ENERGY","MEDIA","SERVICES","GENERAL");
+        assertThat(CampaignRules.businessLabel("SERVICES")).isEqualTo("ADESA Solutions");
         CampaignRules.noDiscount("NGN 10,000 eligible service voucher");
     }
     @Test void tokensAreUniqueAndOnlyHashesPersist(){

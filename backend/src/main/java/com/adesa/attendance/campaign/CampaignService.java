@@ -126,7 +126,7 @@ import org.springframework.web.server.ResponseStatusException;
         String token=token();
         db.update("insert into campaign_private.participant(id,event_id,full_name,email,phone,company,industry,interest,terms_version,marketing_consent,session_hash,session_expires) values(?,?,?,?,?,?,?,?,?,?,?,?)",id,e.get("id"),name,mail,phone,text(input.get("company"),160),text(input.get("industry"),120),interest,c.get("termsVersion"),Boolean.TRUE.equals(input.get("marketingConsent")),hash(token),java.sql.Timestamp.from(Instant.now().plus(Duration.ofDays(2))));
         message(e,mail,"REGISTRATION","Welcome to ADESA Play, Connect & Win",name+", your registration is confirmed. You have one official prize-winning attempt across all games. Event: "+e.get("name"),"registration:"+id);
-        notifyStaff(e,"NEW_LEAD","New event registration",name+" registered interest in "+interest,"new-lead:"+id);
+        notifyStaff(e,"NEW_LEAD","New event registration",name+" registered interest in "+businessLabel(interest),"new-lead:"+id);
         audit((UUID)e.get("id"),"participant:"+id,"REGISTER",Map.of("interest",interest,"marketingConsent",Boolean.TRUE.equals(input.get("marketingConsent"))));
         return Map.of("session",token,"participant",viewParticipant(one("select * from campaign_private.participant where id=?",id)));
     }
@@ -330,7 +330,7 @@ import org.springframework.web.server.ResponseStatusException;
         snapshot.put("terms",prize.get("terms")+" Single-use and non-transferable. No cash alternative. Cannot be combined without approval.");
         db.update("insert into campaign_private.voucher(id,participant_id,prize_id,code,issued_at,expires_at,reward_snapshot,requested_category) values(?,?,?,?,?,?,?::jsonb,?)",UUID.randomUUID(),p.get("id"),prize.get("id"),code,java.sql.Timestamp.from(issued),java.sql.Timestamp.from(expires),encode(snapshot),requested);
         db.update("update campaign_private.attempt set status='AWARDED',completed_at=now() where id=?",a.get("id"));
-        String body=p.get("full_name")+", your reward is "+snapshot.get("name")+".\nBusiness: "+prize.get("business")+"\nCode: "+code+"\nIssued: "+issued+"\nExpires: "+expires+"\n"+snapshot.get("instructions")+"\n"+snapshot.get("terms");
+        String body=p.get("full_name")+", your reward is "+snapshot.get("name")+".\nBusiness: "+businessLabel((String)prize.get("business"))+"\nCode: "+code+"\nIssued: "+issued+"\nExpires: "+expires+"\n"+snapshot.get("instructions")+"\n"+snapshot.get("terms");
         message(e,String.valueOf(p.get("email")),"REWARD","Your ADESA reward and redemption instructions",body,"reward:"+p.get("id"));
         if("GRAND".equals(prize.get("category")))notifyStaff(e,"GRAND_WIN","Grand prize issued",p.get("full_name")+" won "+prize.get("name"),"grand:"+p.get("id"));
         if(number(prize.get("quantity"))-number(prize.get("issued"))-1<=number(config(e).get("lowStockThreshold")))notifyStaff(e,"LOW_STOCK","Campaign prize inventory is low",String.valueOf(prize.get("name")),"low-stock:"+prize.get("id")+":"+prize.get("quantity"));

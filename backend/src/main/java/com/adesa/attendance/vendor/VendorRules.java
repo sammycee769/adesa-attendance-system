@@ -23,7 +23,10 @@ public final class VendorRules {
  public static final List<String> CATEGORIES=List.of("Electronics and components","Phone and device parts","Accessories","IT and software services","Logistics and delivery","Office supplies and equipment","Professional services","Facilities and maintenance","Energy and engineering services","Media, printing and advertising","Other");
  public static final List<String> DOCS=List.of("CAC certificate","Tax clearance certificate","Company profile","Price list or quotation","Relevant licences or certifications","Other supporting documents","Trade references","Director identification","Insurance certificate","Proof of address");
  public static final Set<String> STATUSES=Set.of("PENDING_REVIEW","UNDER_REVIEW","ADDITIONAL_INFORMATION_REQUIRED","APPROVED","REJECTED","SUSPENDED","ARCHIVED");
- public static String label(String site){return site.equals("HOLDINGS")?"ADESA Holdings":"ADESA "+site.substring(0,1)+site.substring(1).toLowerCase(Locale.ROOT);}
+ public static String label(String site) {
+  if ("SERVICES".equals(site)) return "ADESA Solutions";
+  return "ADESA " + site.substring(0, 1) + site.substring(1).toLowerCase(Locale.ROOT);
+ }
  public static void check(boolean valid,String message){if(!valid)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,message);}
  public static String text(Object value,int max){String s=value==null?"":String.valueOf(value).strip();check(s.length()<=max,"A response is too long.");check(s.codePoints().noneMatch(c->c==0||c<9),"Invalid characters in response.");return s;}
  public static String required(Map<String,Object> data,String key,int max){String s=text(data.get(key),max);check(!s.isBlank(),"Complete the required field: "+key);return s;}
