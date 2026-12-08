@@ -29,6 +29,9 @@ import { EmployeesPage } from './pages/admin/EmployeesPage';
  */
 const RecruitmentPage = lazy(() => import('./enterprise/RecruitmentPage').then(module => ({default:module.RecruitmentPage})));
 const NotificationPage = lazy(() => import('./enterprise/NotificationPage').then(module => ({default:module.NotificationPage})));
+const VendorReferralsPage = lazy(() => import('./pages/vendor/VendorReferralsPage').then(module => ({
+  default: module.VendorReferralsPage,
+})));
 
 export function App() {
   return (
@@ -50,6 +53,7 @@ export function App() {
       >
         <Route path="/" element={<DashboardPage />} />
         <Route path="/vendors" element={<VendorPage />} />
+        <Route path="/vendor-referrals" element={<Suspense fallback={<p role="status">Loading vendor referrals…</p>}><VendorReferralsPage /></Suspense>} />
         <Route path="/events-leads" element={<EventsLeadPage />} />
         <Route path="/recruitment" element={<Suspense fallback={<p role="status">Loading ADESA HQ – Home…</p>}><RecruitmentPage /></Suspense>} />
         <Route path="/notifications" element={<Suspense fallback={<p role="status">Loading ADESA HQ – Home…</p>}><NotificationPage /></Suspense>} />

@@ -99,6 +99,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 ? <NavLink to="/media/boards">Media Boards</NavLink> : null}
               {userId && !user?.mustChangePassword && campaignAccessFor === userId ? <NavLink to="/events-leads">Events &amp; Lead Management</NavLink> : null}
               {(user?.role === 'ADMIN' || user?.canManageVendors) ? <NavLink to="/vendors">Vendor Management</NavLink> : null}
+              {user && !user.mustChangePassword ? <NavLink to="/vendor-referrals">Vendor Referrals</NavLink> : null}
               {userId && !user?.mustChangePassword && recruitmentAccessFor === userId
                 ? <NavLink to="/recruitment">Careers &amp; Recruitment</NavLink> : null}
               <NavLink to="/assets">IT Asset Management</NavLink>

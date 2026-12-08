@@ -43,6 +43,7 @@ describe('responsive application navigation', () => {
     expect(screen.queryByRole('link', { name: 'Employees' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Devices' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Media Boards' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Vendor Referrals' })).toHaveAttribute('href', '/vendor-referrals');
     expect(screen.getByRole('link', { name: 'Recurring Payments' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Device' })).toBeInTheDocument();
   });

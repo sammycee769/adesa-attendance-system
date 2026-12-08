@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { apiRequest, apiDownload } from "../../api/client";
 import { useAuth } from "../../auth/AuthProvider";
 import "./vendor-admin.css";
@@ -199,12 +200,20 @@ export function VendorPage() {
     setNotices(n);
   }
   const canManageVendors = user?.role === "ADMIN" || user?.canManageVendors === true;
+  const location = useLocation();
   useEffect(() => {
     if (!canManageVendors) return;
     void refresh().catch((e) => setError(e.message));
-    const id = new URLSearchParams(window.location.search).get("application");
-    if (id && /^[0-9a-f-]{36}$/.test(id)) void openProfile(id);
   }, [canManageVendors]);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("application");
+    if (!canManageVendors || !id || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return;
+    const controller = new AbortController();
+    void openProfile(id, 0, controller.signal).catch((error: Error) => {
+      if (!controller.signal.aborted) setError(error.message);
+    });
+    return () => controller.abort();
+  }, [canManageVendors, location.search, location.key]);
   async function work(action: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -219,10 +228,12 @@ export function VendorPage() {
       setBusy(false);
     }
   }
-  async function openProfile(id: string, revision = 0) {
+  async function openProfile(id: string, revision = 0, signal?: AbortSignal) {
     const p = await apiRequest<Row>(
       `${base}/applications/${id}?revision=${revision}`,
+      signal ? { signal } : undefined,
     );
+    if (signal?.aborted) return;
     setProfile(p);
     setNextStatus(p.status);
     setBankStatus(

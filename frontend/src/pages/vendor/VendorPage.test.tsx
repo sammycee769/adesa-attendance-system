@@ -1,7 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Link, MemoryRouter } from "react-router-dom";
 import { beforeEach, it, expect, vi } from "vitest";
 import { VendorPage } from "./VendorPage";
+
+function renderWithRouter() {
+  return render(<MemoryRouter initialEntries={["/vendors"]}><VendorPage /></MemoryRouter>);
+}
 const state = vi.hoisted(() => ({
   role: "ADMIN",
   canManageVendors: false,
@@ -29,6 +34,15 @@ beforeEach(() => {
         demo: true,
       };
     if (path.endsWith("/links") || path.endsWith("/notices")) return [];
+    if (path.includes("/applications/")) {
+      return {
+        id: path.split("/").at(-1)?.split("?")[0],
+        reference: "VND-ENE-TEST", subsidiary: "ENERGY", status: "PENDING_REVIEW",
+        banking_status: "NOT_PROVIDED", revision: 1, revisions: [],
+        answers: { businessName: "Example Vendor" }, documents: [], notes: [],
+        requests: [], possibleDuplicates: [], relatedApplications: [], history: [],
+      };
+    }
     return {};
   });
 });
@@ -36,14 +50,14 @@ it.each(["HR", "EMPLOYEE", "COO", "FINANCE", "PROCUREMENT"])(
   "denies %s without requesting vendor data",
   (role) => {
     state.role = role;
-    render(<VendorPage />);
+    renderWithRouter();
     expect(screen.getByRole("alert")).toHaveTextContent("Vendor Management access is required");
     expect(state.request).not.toHaveBeenCalled();
   },
 );
 it("shows an administrator-only overview and secure link form", async () => {
   const user = userEvent.setup();
-  render(<VendorPage />);
+  renderWithRouter();
   expect(await screen.findByText("Total applications")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Registration Links" }));
   expect(
@@ -53,7 +67,7 @@ it("shows an administrator-only overview and secure link form", async () => {
   expect(screen.getByLabelText("Link type")).toHaveValue("REUSABLE");
 });
 it("does not show vendor bank details or document links in overview notices", async () => {
-  render(<VendorPage />);
+  renderWithRouter();
   await screen.findByText("Total applications");
   expect(screen.queryByText("Account number")).not.toBeInTheDocument();
   expect(
@@ -65,8 +79,24 @@ it.each(["HR", "EMPLOYEE"])("shows vendor controls for a %s with the permission"
   state.role = role;
   state.canManageVendors = true;
   const user = userEvent.setup();
-  render(<VendorPage />);
+  renderWithRouter();
   await screen.findByText("Total applications");
   await user.click(screen.getByRole("button", { name: "Registration Links" }));
   expect(screen.getByRole("button", { name: "Generate registration link" })).toBeInTheDocument();
+});
+
+it("opens the application from a notification while Vendor Management is already open", async () => {
+  const id = "00000000-0000-0000-0000-000000000123";
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={["/vendors"]}>
+    <Link to={`/vendors?application=${id}`}>Vendor application submitted</Link>
+    <VendorPage />
+  </MemoryRouter>);
+  await screen.findByText("Total applications");
+  await user.click(screen.getByRole("link", { name: "Vendor application submitted" }));
+  expect(await screen.findByRole("heading", { name: "Example Vendor" })).toBeInTheDocument();
+  expect(state.request).toHaveBeenCalledWith(
+    `/api/v1/vendor/admin/applications/${id}?revision=0`,
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  );
 });
