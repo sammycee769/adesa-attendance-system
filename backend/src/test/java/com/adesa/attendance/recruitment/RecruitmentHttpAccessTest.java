@@ -64,7 +64,7 @@ class RecruitmentHttpAccessTest {
     .andExpect(jsonPath("$.details").value(org.hamcrest.Matchers.containsString("Fictional boardroom")));
   verify(db,never()).update(anyString(), any(Object[].class));
  }
- @Configuration @EnableWebMvc @Import({SecurityConfig.class,RecruitmentController.class,RecruitmentErrors.class,ApiAuthenticationEntryPoint.class,ApiAccessDeniedHandler.class,SecurityErrorWriter.class}) static class Config {
+ @Configuration @EnableWebMvc @Import({SecurityConfig.class,RecruitmentController.class,com.adesa.attendance.common.GlobalExceptionHandler.class,RecruitmentErrors.class,ApiAuthenticationEntryPoint.class,ApiAccessDeniedHandler.class,SecurityErrorWriter.class}) static class Config {
   @Bean JdbcTemplate db(){return mock(JdbcTemplate.class,call->{if(call.getMethod().getName().equals("queryForList")){String sql=call.getArgument(0);if(sql.equals("select * from enterprise_private.vacancy where id=?"))return List.of(Map.of(
       "id",ID,"status","PUBLISHED","questions","[]","opens_at",java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)),
       "closes_at",java.sql.Timestamp.from(java.time.Instant.now().plusSeconds(60))));
