@@ -4,21 +4,29 @@ import java.io.IOException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.adesa.attendance.security.AuthenticatedEmployee;import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;import org.springframework.security.core.Authentication;import org.springframework.web.bind.annotation.*;import org.springframework.http.*;import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Value;import org.springframework.core.env.Environment;import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;import org.springframework.security.core.Authentication;import org.springframework.web.bind.annotation.*;import org.springframework.http.*;import org.springframework.web.server.ResponseStatusException;
 @RestController @RequestMapping("/api/v1/recruitment") @ConditionalOnProperty(name={"enterprise.enabled","enterprise.recruitment.enabled"},havingValue="true")
 public class RecruitmentController {
  private static final int MAX_APPLICATION_BYTES = 4_400_000;
- private final RecruitmentService service;private final String key;private final ObjectMapper mapper;
+ private final RecruitmentService service;private final String key;private final ObjectMapper mapper;private final Environment environment;
  @Value("${enterprise.demo:false}") private boolean demo;
+ @Value("${enterprise.recruitment.applications.enabled:false}") private boolean applicationsEnabled;
+ @Value("${enterprise.recruitment.scanning.enabled:false}") private boolean scanningEnabled;
+ private boolean applicationsOpen() {
+  return applicationsEnabled && (scanningEnabled || (demo && environment.matchesProfiles("enterprise-local")));
+ }
  @Value("${enterprise.recruitment.mail.from:ridwan@adesahq.com}") private String hrMailbox;
- public RecruitmentController(RecruitmentService service,ObjectMapper mapper,@Value("${enterprise.recruitment.public-key:}")String key){this.service=service;this.mapper=mapper;this.key=key;}
+ public RecruitmentController(RecruitmentService service,ObjectMapper mapper,Environment environment,@Value("${enterprise.recruitment.public-key:}")String key){this.service=service;this.mapper=mapper;this.key=key;this.environment=environment;}
  private AuthenticatedEmployee actor(Authentication auth){return AuthenticatedEmployee.from(auth);}
  private void gateway(HttpServletRequest request){String sent=request.getHeader("X-Recruitment-Gateway");if(key.length()<32||sent==null||!MessageDigest.isEqual(key.getBytes(StandardCharsets.UTF_8),sent.getBytes(StandardCharsets.UTF_8)))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Use the official ADESA careers page");service.rate(String.valueOf(request.getHeader("X-Recruitment-Client"))+":"+request.getMethod(),request.getMethod().equals("GET")?120:6);}
  @GetMapping("/public/vacancies") public List<Map<String,Object>> published(@RequestParam(defaultValue="")String subsidiary,@RequestParam(defaultValue="")String search,HttpServletRequest request){gateway(request);return service.published(subsidiary,search);}
- @GetMapping("/public/vacancies/{id}") public Map<String,Object> published(@PathVariable UUID id,HttpServletRequest request){gateway(request);return service.publicVacancy(id);}
+ @GetMapping("/public/vacancies/{id}") public Map<String,Object> published(@PathVariable UUID id,HttpServletRequest request){gateway(request);return service.publicVacancy(id, applicationsOpen());}
  @PostMapping(value="/public/vacancies/{id}/applications",consumes=MediaType.APPLICATION_JSON_VALUE)
  public Map<String,Object> submit(@PathVariable UUID id,HttpServletRequest request){
   gateway(request);
+  if (!applicationsOpen()) {
+   throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Applications are not open yet");
+  }
   Map<String,Object> input = applicationBody(request);
   if(demo)RecruitmentRules.check(String.valueOf(input.get("email")).toLowerCase(Locale.ROOT).endsWith(".test"),"Use a fictional .test email in the local demonstration");
   return service.submit(id,input);

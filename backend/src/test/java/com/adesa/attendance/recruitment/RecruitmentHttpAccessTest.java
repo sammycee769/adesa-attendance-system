@@ -15,10 +15,38 @@ class RecruitmentHttpAccessTest {
   String path="/api/v1/recruitment/public/vacancies/"+ID+"/applications";
   String key="synthetic-local-recruitment-gateway-key";
   http.perform(post(path).contentType("application/json").content("{")).andExpect(status().isForbidden());
-  http.perform(post(path).header("X-Recruitment-Gateway",key).contentType("application/json").content("{"))
-    .andExpect(status().isBadRequest());
-  http.perform(post(path).header("X-Recruitment-Gateway",key).contentType("application/json").content(new byte[4_400_001]))
-    .andExpect(status().isPayloadTooLarge());
+  var controller = context.getBean(RecruitmentController.class);
+  org.springframework.test.util.ReflectionTestUtils.setField(controller, "applicationsEnabled", true);
+  org.springframework.test.util.ReflectionTestUtils.setField(controller, "scanningEnabled", true);
+  try {
+   http.perform(post(path).header("X-Recruitment-Gateway",key).contentType("application/json").content("{"))
+     .andExpect(status().isBadRequest());
+   http.perform(post(path).header("X-Recruitment-Gateway",key).contentType("application/json").content(new byte[4_400_001]))
+     .andExpect(status().isPayloadTooLarge());
+  } finally {
+   org.springframework.test.util.ReflectionTestUtils.setField(controller, "applicationsEnabled", false);
+   org.springframework.test.util.ReflectionTestUtils.setField(controller, "scanningEnabled", false);
+  }
+ }
+ @Test void listingsArePublicButUploadsStayClosedWithoutScanning() throws Exception {
+  String path = "/api/v1/recruitment/public/vacancies";
+  String key = "synthetic-local-recruitment-gateway-key";
+  http.perform(get(path).header("X-Recruitment-Gateway", key)).andExpect(status().isOk());
+  http.perform(get(path + "/" + ID).header("X-Recruitment-Gateway", key))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.applications_open").value(false))
+    .andExpect(jsonPath("$.form_proof").doesNotExist());
+  var controller = context.getBean(RecruitmentController.class);
+  for (boolean enabled : List.of(false, true)) {
+   org.springframework.test.util.ReflectionTestUtils.setField(controller, "applicationsEnabled", enabled);
+   try {
+    http.perform(post(path + "/" + ID + "/applications").header("X-Recruitment-Gateway", key)
+       .contentType("application/json").content(new byte[4_400_001]))
+     .andExpect(status().isForbidden())
+     .andExpect(jsonPath("$.message").value("Applications are not open yet"));
+   } finally {
+    org.springframework.test.util.ReflectionTestUtils.setField(controller, "applicationsEnabled", false);
+   }
+  }
  }
  @Test void reviewsPrivateInvitationWithoutQueueingIt() throws Exception {
   String path="/api/v1/recruitment/applications/"+ID+"/interviews/preview";
@@ -37,7 +65,10 @@ class RecruitmentHttpAccessTest {
   verify(db,never()).update(anyString(), any(Object[].class));
  }
  @Configuration @EnableWebMvc @Import({SecurityConfig.class,RecruitmentController.class,RecruitmentErrors.class,ApiAuthenticationEntryPoint.class,ApiAccessDeniedHandler.class,SecurityErrorWriter.class}) static class Config {
-  @Bean JdbcTemplate db(){return mock(JdbcTemplate.class,call->{if(call.getMethod().getName().equals("queryForList")){String sql=call.getArgument(0);if(sql.contains("from enterprise_private.candidate c"))return List.of(new LinkedHashMap<>(Map.of("id",ID,"subsidiary","ADESA Energy","scan_status","QUARANTINED","email","candidate@example.test","first_name","Fictional","title","Engineering Associate","reference","REC-EXAMPLE")));return List.of();}if(call.getMethod().getName().equals("queryForObject")){Class<?> type=call.getArgument(1);if(type==Integer.class)return 0;if(type==Long.class)return 0L;if(type==String.class)return "";return null;}return org.mockito.Answers.RETURNS_DEFAULTS.answer(call);});}
+  @Bean JdbcTemplate db(){return mock(JdbcTemplate.class,call->{if(call.getMethod().getName().equals("queryForList")){String sql=call.getArgument(0);if(sql.equals("select * from enterprise_private.vacancy where id=?"))return List.of(Map.of(
+      "id",ID,"status","PUBLISHED","questions","[]","opens_at",java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)),
+      "closes_at",java.sql.Timestamp.from(java.time.Instant.now().plusSeconds(60))));
+     if(sql.contains("from enterprise_private.candidate c"))return List.of(new LinkedHashMap<>(Map.of("id",ID,"subsidiary","ADESA Energy","scan_status","QUARANTINED","email","candidate@example.test","first_name","Fictional","title","Engineering Associate","reference","REC-EXAMPLE")));return List.of();}if(call.getMethod().getName().equals("queryForObject")){Class<?> type=call.getArgument(1);if(type==Integer.class)return 0;if(type==Long.class)return 0L;if(type==String.class)return "";return null;}return org.mockito.Answers.RETURNS_DEFAULTS.answer(call);});}
   @Bean RecruitmentService service(JdbcTemplate db,ObjectMapper mapper){return new RecruitmentService(db,mapper,mock(NotificationCentre.class),new RecruitmentCvVault(Base64.getEncoder().encodeToString(new byte[32])),"synthetic-local-recruitment-gateway-key",2097152,"http://localhost:5180");}
   @Bean EmployeeRepository employees(){return mock(EmployeeRepository.class);}@Bean AuthProperties auth(){return new AuthProperties();}@Bean AccountProperties accounts(){return new AccountProperties();}@Bean ObjectMapper mapper(){return new ObjectMapper().findAndRegisterModules();}
  }
