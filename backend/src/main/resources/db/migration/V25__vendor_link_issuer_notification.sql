@@ -22,11 +22,11 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog
-SET enterprise.recipient = ''
-SET enterprise.publisher = 'true'
 AS $$
 DECLARE
     issuer_id uuid;
+    previous_recipient text;
+    previous_publisher text;
 BEGIN
     SELECT e.id INTO issuer_id
     FROM vendor_private.link l
@@ -34,7 +34,11 @@ BEGIN
     WHERE l.id = NEW.link_id;
 
     IF issuer_id IS NOT NULL THEN
+        -- Set custom parameters at execution time so a non-superuser can install this function.
+        previous_recipient := current_setting('enterprise.recipient', true);
+        previous_publisher := current_setting('enterprise.publisher', true);
         PERFORM set_config('enterprise.recipient', issuer_id::text, true);
+        PERFORM set_config('enterprise.publisher', 'true', true);
         INSERT INTO enterprise_private.notification
             (recipient_id, type, title, message, priority, module, record_id, destination, event_key)
         VALUES (
@@ -49,6 +53,8 @@ BEGIN
             'vendor-link-submitted:' || NEW.application_id::text
         )
         ON CONFLICT (recipient_id, event_key) DO NOTHING;
+        PERFORM set_config('enterprise.publisher', coalesce(previous_publisher, ''), true);
+        PERFORM set_config('enterprise.recipient', coalesce(previous_recipient, ''), true);
     END IF;
 
     RETURN NEW;
