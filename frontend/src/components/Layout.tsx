@@ -4,6 +4,7 @@ import { Link, NavLink } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthProvider';
 import { apiRequest } from '../api/client';
+import { ActionFeedback } from './ActionFeedback';
 import navLogo from '../assets/navbar-logo.jpeg';
 
 /**
@@ -130,6 +131,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <main className="app-main">{children}</main>
+      <ActionFeedback key={userId} />
 
       <footer className="app-footer">
         <p>Attendance can only be recorded at the ADESA office.</p>

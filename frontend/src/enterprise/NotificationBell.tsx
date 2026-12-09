@@ -216,6 +216,7 @@ export function NotificationBell() {
               onClick={() => {
                 void apiRequest(`/api/v1/notifications/${notice.id}/read`, {
                   method: "POST",
+                  feedback: false,
                 }).then(() =>
                   window.dispatchEvent(new Event("notification-change")),
                 );

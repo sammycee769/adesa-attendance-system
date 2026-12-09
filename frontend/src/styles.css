@@ -392,6 +392,37 @@ h2 {
   opacity: 0.55;
 }
 
+button:not(:disabled):active,
+.button:not(:disabled):not([aria-disabled="true"]):active {
+  filter: brightness(0.92);
+}
+
+[aria-busy="true"]:is(button, .button) {
+  cursor: progress;
+}
+
+.action-feedback {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  z-index: 50;
+  display: grid;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  pointer-events: none;
+}
+
+.action-feedback-message {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
 .button-primary {
   background: var(--color-primary);
   color: #ffffff;

@@ -53,6 +53,7 @@ function ReferralForm({ staffName }: { staffName: string }) {
     try {
       await apiRequest(endpoint, {
         method: 'POST',
+        feedback: false,
         body: {
           requestId: id,
           department: data.get('department'),
@@ -133,7 +134,7 @@ function ReferralForm({ staffName }: { staffName: string }) {
           </label>
         </fieldset>
         {error && <p role="alert">{error}</p>}
-        <button className="button button-primary" type="submit" disabled={sending}>{sending ? 'Submitting…' : 'Submit referral'}</button>
+        <button className="button button-primary" type="submit" disabled={sending} aria-busy={sending}>{sending ? 'Submitting…' : 'Submit referral'}</button>
       </form>
     </section>
   );

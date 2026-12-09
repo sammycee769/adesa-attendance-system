@@ -1,4 +1,5 @@
 import type { ApiErrorBody, FieldViolation } from './types';
+import { withActionFeedback } from './action-feedback';
 
 /**
  * The single HTTP entry point of the frontend.
@@ -111,6 +112,8 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** Disable shared feedback when the screen manages its own action state. */
+  feedback?: false;
   /** Deadline for the whole call. Defaults to {@link DEFAULT_TIMEOUT_MS}. */
   timeoutMs?: number;
 }
@@ -208,7 +211,14 @@ async function readErrorBody(response: Response): Promise<ApiErrorBody | null> {
   }
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const showFeedback = options.method && options.method !== 'GET'
+    && options.feedback !== false && !path.startsWith('/api/v1/auth/');
+  const request = () => sendRequest<T>(path, options);
+  return showFeedback ? withActionFeedback(request) : request();
+}
+
+async function sendRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const method = options.method ?? 'GET';
   const headers: Record<string, string> = { Accept: 'application/json' };
   const form = options.body instanceof FormData ? options.body : undefined;
@@ -280,7 +290,14 @@ export interface DownloadOptions {
  * authenticated by the session cookie, and the answer is a file instead of
  * JSON.
  */
-export async function apiDownload(path: string, options: DownloadOptions = {}): Promise<Blob> {
+export function apiDownload(path: string, options: DownloadOptions = {}): Promise<Blob> {
+  return withActionFeedback(() => download(path, options), {
+    success: 'Download is ready.',
+    failure: 'Download could not be prepared.',
+  });
+}
+
+async function download(path: string, options: DownloadOptions): Promise<Blob> {
   const url = `${API_BASE_URL}${path}${buildQuery(options.params ?? {})}`;
   const deadline = startDeadline(options.signal, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { apiRequest, apiDownload } from "../../api/client";
+import { withActionFeedback } from "../../api/action-feedback";
 import { useAuth } from "../../auth/AuthProvider";
 import "./vendor-admin.css";
 type Row = Record<string, any>;
@@ -675,8 +676,9 @@ export function VendorPage() {
                 <button
                   onClick={() =>
                     work(async () => {
-                      await navigator.clipboard.writeText(createdLink);
-                      setMessage("Registration link copied.");
+                      await withActionFeedback(() => navigator.clipboard.writeText(createdLink), {
+                        success: "Registration link copied.", failure: "The registration link could not be copied.",
+                      });
                     })
                   }
                 >
@@ -727,8 +729,9 @@ export function VendorPage() {
                           disabled={Boolean(l.revoked_at)}
                           onClick={() =>
                             work(async () => {
-                              await navigator.clipboard.writeText(l.url);
-                              setMessage("Registration link copied.");
+                              await withActionFeedback(() => navigator.clipboard.writeText(l.url), {
+                                success: "Registration link copied.", failure: "The registration link could not be copied.",
+                              });
                             })
                           }
                         >
@@ -1154,8 +1157,9 @@ export function VendorPage() {
                   <button
                     onClick={() =>
                       work(async () => {
-                        await navigator.clipboard.writeText(requestLink);
-                        setMessage("Request link copied.");
+                        await withActionFeedback(() => navigator.clipboard.writeText(requestLink), {
+                          success: "Request link copied.", failure: "The request link could not be copied.",
+                        });
                       })
                     }
                   >
