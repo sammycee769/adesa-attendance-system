@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.adesa.attendance.enterprise.NotificationCentre;
 import com.adesa.attendance.security.AuthenticatedEmployee;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,13 +25,16 @@ public class VendorReferralService {
     private final JdbcTemplate db;
     private final ObjectMapper mapper;
     private final VendorCrypto crypto;
+    private final NotificationCentre notifications;
     private final UUID reviewerId;
 
     public VendorReferralService(JdbcTemplate db, ObjectMapper mapper, VendorCrypto crypto,
+            NotificationCentre notifications,
             @Value("${vendor.referral-reviewer-id:}") String reviewerId) {
         this.db = db;
         this.mapper = mapper;
         this.crypto = crypto;
+        this.notifications = notifications;
         this.reviewerId = reviewerId.isBlank() ? null : UUID.fromString(reviewerId.strip());
     }
 
@@ -56,11 +60,17 @@ public class VendorReferralService {
 
         db.queryForObject("select set_config('enterprise.referral_submitter', ?, true)", String.class,
                 employee.employeeId().toString());
-        db.update("""
+        int inserted = db.update("""
                 insert into enterprise_private.solutions_vendor_referral
                     (id, submitted_by, encrypted_answers) values (?, ?, ?)
                 on conflict do nothing
                 """, id, employee.employeeId(), payload);
+        if (inserted == 1 && Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select from public.employees where id=? and is_active)", Boolean.class, reviewerId))) {
+            notifications.publish(reviewerId, "GENERAL", "New vendor referral",
+                    "A new ADESA Solutions vendor referral is ready for review.", "NORMAL", "VENDOR",
+                    id, "/vendor-referrals?view=received", "vendor-referral-submitted:" + id);
+        }
     }
 
     @Transactional(readOnly = true)

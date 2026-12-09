@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { VendorReferralsPage } from './VendorReferralsPage';
 
@@ -12,7 +13,7 @@ vi.mock('../../auth/AuthProvider', () => ({
 it('lets staff submit the screenshot fields with permission without loading received referrals', async () => {
   api.mockReset().mockResolvedValueOnce({ canReview: false, acceptingReferrals: true }).mockResolvedValueOnce(undefined);
   const user = userEvent.setup();
-  render(<VendorReferralsPage />);
+  render(<MemoryRouter initialEntries={['/vendor-referrals?view=received']}><VendorReferralsPage /></MemoryRouter>);
   const submit = await screen.findByRole('button', { name: 'Submit referral' });
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Test Employee');
   expect(screen.queryByRole('button', { name: 'Received referrals' })).not.toBeInTheDocument();
@@ -41,7 +42,7 @@ it('lets staff submit the screenshot fields with permission without loading rece
   });
 });
 
-it('lets the designated reviewer open a submitted referral and see the answers', async () => {
+it('opens received referrals for the designated reviewer from the notification link', async () => {
   api.mockReset().mockResolvedValueOnce({ canReview: true, acceptingReferrals: true }).mockResolvedValueOnce({
     nextCursor: null,
     referrals: [{
@@ -55,8 +56,8 @@ it('lets the designated reviewer open a submitted referral and see the answers',
     }],
   });
   const user = userEvent.setup();
-  render(<VendorReferralsPage />);
-  await user.click(await screen.findByRole('button', { name: 'Received referrals' }));
+  render(<MemoryRouter initialEntries={['/vendor-referrals?view=received']}><VendorReferralsPage /></MemoryRouter>);
+  expect(await screen.findByRole('button', { name: 'Received referrals' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(await screen.findByText('Example Joinery'));
   expect(screen.getByText('Test Employee · Operations')).toBeVisible();
   expect(screen.getByText('08001234567')).toBeVisible();

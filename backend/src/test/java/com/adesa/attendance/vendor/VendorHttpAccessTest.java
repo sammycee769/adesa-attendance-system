@@ -17,6 +17,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.adesa.attendance.common.GlobalExceptionHandler;
+import com.adesa.attendance.enterprise.NotificationCentre;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
@@ -81,6 +82,25 @@ class VendorHttpAccessTest {
       .andExpect(header().string("Cache-Control", "no-store"))
       .andExpect(jsonPath("$.referrals").isArray());
  }
+ @Test void aNewReferralNotifiesTheDesignatedReviewerOnce() throws Exception {
+  var db = context.getBean(JdbcTemplate.class);
+  var notifications = context.getBean(NotificationCentre.class);
+  var employeeId = UUID.randomUUID();
+  var referralId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+  when(db.update(contains("insert into enterprise_private.solutions_vendor_referral"),
+      eq(referralId), eq(employeeId), any(byte[].class))).thenReturn(1, 0);
+  when(db.queryForObject(contains("select exists(select from public.employees"), eq(Boolean.class), eq(REVIEWER)))
+      .thenReturn(true);
+  var employee = authentication(staff(employeeId, EmployeeRole.EMPLOYEE));
+  for (int retry = 0; retry < 2; retry++) {
+   http.perform(post(REFERRALS).with(employee).with(csrf()).contentType("application/json").content(REFERRAL))
+       .andExpect(status().isNoContent());
+  }
+  verify(notifications).publish(REVIEWER, "GENERAL", "New vendor referral",
+      "A new ADESA Solutions vendor referral is ready for review.", "NORMAL", "VENDOR",
+      referralId, "/vendor-referrals?view=received", "vendor-referral-submitted:" + referralId);
+  verifyNoMoreInteractions(notifications);
+ }
  private static UsernamePasswordAuthenticationToken staff(UUID employeeId, EmployeeRole role) {
   return UsernamePasswordAuthenticationToken.authenticated(
       new AuthenticatedEmployee(employeeId,"staff@example.test","Test Staff",role),null,
@@ -89,9 +109,11 @@ class VendorHttpAccessTest {
  @Configuration @EnableWebMvc @Import({SecurityConfig.class,VendorAdminController.class,VendorReferralController.class,
      ApiAuthenticationEntryPoint.class,ApiAccessDeniedHandler.class,SecurityErrorWriter.class,GlobalExceptionHandler.class})
  static class TestConfig {
-  @Bean VendorReferralService referrals(ObjectMapper mapper) {
+  @Bean JdbcTemplate referralDatabase() { return mock(JdbcTemplate.class); }
+  @Bean NotificationCentre notificationCentre() { return mock(NotificationCentre.class); }
+  @Bean VendorReferralService referrals(ObjectMapper mapper, JdbcTemplate db, NotificationCentre notifications) {
    String key = Base64.getEncoder().encodeToString(new byte[32]);
-   return new VendorReferralService(mock(JdbcTemplate.class), mapper, new VendorCrypto(key), REVIEWER.toString());
+   return new VendorReferralService(db, mapper, new VendorCrypto(key), notifications, REVIEWER.toString());
   }
   @Bean VendorManagementAccess vendorManagementAccess(){return new VendorManagementAccess(DELEGATED.toString());}
   @Bean VendorAdmin admin(){var admin=mock(VendorAdmin.class);when(admin.overview()).thenReturn(Map.of("demo",true));when(admin.createLink(anyMap())).thenReturn(Map.of("id",UUID.randomUUID()));return admin;}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
 import './vendor-referrals.css';
@@ -178,7 +179,8 @@ export function VendorReferralsPage() {
   const { user } = useAuth();
   const [access, setAccess] = useState<Access | null>(null);
   const [error, setError] = useState('');
-  const [review, setReview] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const review = searchParams.get('view') === 'received';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -201,8 +203,8 @@ export function VendorReferralsPage() {
       {error ? <p role="alert">{error}</p> : !access ? <p role="status">Loading vendor referrals…</p> : !access.acceptingReferrals
         ? <p role="status">Vendor referrals are currently unavailable.</p> : <>
           {access.canReview && <nav className="button-row" aria-label="Vendor referral views">
-            <button aria-pressed={!review} className={`button button-${review ? 'secondary' : 'primary'}`} onClick={() => setReview(false)}>Recommend a vendor</button>
-            <button aria-pressed={review} className={`button button-${review ? 'primary' : 'secondary'}`} onClick={() => setReview(true)}>Received referrals</button>
+            <button aria-pressed={!review} className={`button button-${review ? 'secondary' : 'primary'}`} onClick={() => setSearchParams({})}>Recommend a vendor</button>
+            <button aria-pressed={review} className={`button button-${review ? 'primary' : 'secondary'}`} onClick={() => setSearchParams({ view: 'received' })}>Received referrals</button>
           </nav>}
           {review && access.canReview ? <ReceivedReferrals /> : <ReferralForm staffName={user?.fullName ?? ''} />}
         </>}
