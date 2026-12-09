@@ -49,7 +49,7 @@ function ReferralForm({ staffName }: { staffName: string }) {
     try {
       await apiRequest(endpoint, {
         method: 'POST',
-        body: JSON.stringify({
+        body: {
           requestId: id,
           department: data.get('department'),
           vendorName: data.get('vendorName'),
@@ -61,7 +61,7 @@ function ReferralForm({ staffName }: { staffName: string }) {
           jobDescription: data.get('jobDescription'),
           workLink: data.get('workLink'),
           permissionConfirmed: data.has('permissionConfirmed'),
-        }),
+        },
       });
       form.reset();
       setWorkedDirectly('');

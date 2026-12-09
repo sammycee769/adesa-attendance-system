@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { VendorReferralsPage } from './VendorReferralsPage';
 
 const api = vi.hoisted(() => vi.fn());
@@ -9,9 +9,22 @@ vi.mock('../../api/client', () => ({ apiRequest: api }));
 vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { fullName: 'Test Employee' } }),
 }));
+afterEach(() => vi.unstubAllGlobals());
 
 it('lets staff submit the screenshot fields with permission without loading received referrals', async () => {
-  api.mockReset().mockResolvedValueOnce({ canReview: false, acceptingReferrals: true }).mockResolvedValueOnce(undefined);
+  const { apiRequest } = await vi.importActual<typeof import('../../api/client')>('../../api/client');
+  const fetchRequest = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith('/auth/csrf')) return Response.json({ token: 'test-csrf-token' });
+    const body = JSON.parse(String(options?.body));
+    if (typeof body !== 'object' || body === null) {
+      return Response.json({ message: 'Request body or parameter is malformed' }, { status: 400 });
+    }
+    return new Response(null, { status: 204 });
+  });
+  vi.stubGlobal('fetch', fetchRequest);
+  api.mockReset()
+    .mockResolvedValueOnce({ canReview: false, acceptingReferrals: true })
+    .mockImplementationOnce(apiRequest);
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={['/vendor-referrals?view=received']}><VendorReferralsPage /></MemoryRouter>);
   const submit = await screen.findByRole('button', { name: 'Submit referral' });
@@ -33,9 +46,9 @@ it('lets staff submit the screenshot fields with permission without loading rece
   await user.click(screen.getByRole('checkbox', { name: /vendor has agreed/i }));
   await user.click(submit);
   expect(await screen.findByText('Your vendor referral was submitted.')).toBeInTheDocument();
-  const options = api.mock.calls.at(1)?.[1];
-  expect(options.method).toBe('POST');
-  expect(JSON.parse(options.body)).toMatchObject({
+  const request = fetchRequest.mock.calls.find(([url]) => url.endsWith('/vendor-referrals'))?.[1];
+  expect(request?.method).toBe('POST');
+  expect(JSON.parse(String(request?.body))).toMatchObject({
     department: 'Operations', vendorName: 'Example Joinery', phone: '08001234567', trade: 'Cabinet making',
     baseLocation: 'Ikeja', workLocations: 'Ikeja and Ibese', workedDirectly: true,
     jobDescription: 'Built office cabinets', workLink: '', permissionConfirmed: true,
