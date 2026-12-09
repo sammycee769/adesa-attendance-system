@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
@@ -35,6 +35,11 @@ function ReferralForm({ staffName }: { staffName: string }) {
   const [sending, setSending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const confirmation = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (saved) confirmation.current?.focus();
+  }, [saved]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +49,6 @@ function ReferralForm({ staffName }: { staffName: string }) {
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
     setSending(true);
-    setSaved(false);
     setError('');
     try {
       await apiRequest(endpoint, {
@@ -63,7 +67,6 @@ function ReferralForm({ staffName }: { staffName: string }) {
           permissionConfirmed: data.has('permissionConfirmed'),
         },
       });
-      form.reset();
       setWorkedDirectly('');
       setRequestId(null);
       setSaved(true);
@@ -72,6 +75,17 @@ function ReferralForm({ staffName }: { staffName: string }) {
     } finally {
       setSending(false);
     }
+  }
+
+  if (saved) {
+    return (
+      <section className="card" aria-labelledby="vendor-referral-confirmation">
+        <h2 id="vendor-referral-confirmation" ref={confirmation} tabIndex={-1}>Your vendor referral was submitted.</h2>
+        <button className="button button-primary" type="button" onClick={() => setSaved(false)}>
+          Submit another referral
+        </button>
+      </section>
+    );
   }
 
   return (
@@ -119,7 +133,6 @@ function ReferralForm({ staffName }: { staffName: string }) {
           </label>
         </fieldset>
         {error && <p role="alert">{error}</p>}
-        {saved && <p role="status">Your vendor referral was submitted.</p>}
         <button className="button button-primary" type="submit" disabled={sending}>{sending ? 'Submitting…' : 'Submit referral'}</button>
       </form>
     </section>

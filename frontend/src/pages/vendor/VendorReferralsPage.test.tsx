@@ -45,7 +45,8 @@ it('lets staff submit the screenshot fields with permission without loading rece
   expect(api).toHaveBeenCalledTimes(1);
   await user.click(screen.getByRole('checkbox', { name: /vendor has agreed/i }));
   await user.click(submit);
-  expect(await screen.findByText('Your vendor referral was submitted.')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Your vendor referral was submitted.' })).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Submit referral' })).not.toBeInTheDocument();
   const request = fetchRequest.mock.calls.find(([url]) => url.endsWith('/vendor-referrals'))?.[1];
   expect(request?.method).toBe('POST');
   expect(JSON.parse(String(request?.body))).toMatchObject({
@@ -53,6 +54,10 @@ it('lets staff submit the screenshot fields with permission without loading rece
     baseLocation: 'Ikeja', workLocations: 'Ikeja and Ibese', workedDirectly: true,
     jobDescription: 'Built office cabinets', workLink: '', permissionConfirmed: true,
   });
+  await user.click(screen.getByRole('button', { name: 'Submit another referral' }));
+  expect(screen.getByLabelText('Department')).toHaveValue('');
+  expect(screen.getByLabelText('Artisan or company name')).toHaveValue('');
+  expect(screen.getByRole('checkbox', { name: /vendor has agreed/i })).not.toBeChecked();
 });
 
 it('opens received referrals for the designated reviewer from the notification link', async () => {
